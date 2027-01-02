@@ -1,0 +1,40 @@
+name: Mind engine
+on:
+  push:
+    branches: [godot]
+    paths: ['native/godot/mind/**', '.github/workflows/mind-engine.yml']
+permissions:
+  contents: write
+jobs:
+  pack:
+    if: github.repository == 'playlanternfall/playlanternfall.github.io'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: pwsh } }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: |
+          $r = gh api repos/ggml-org/llama.cpp/releases/latest | ConvertFrom-Json; "release $($r.tag_name)"; $r.assets | Where-Object name -match 'win' | Select-Object name, size
+          $a = $r.assets | Where-Object name -match 'bin-win-vulkan-x64\.zip$' | Select-Object -First 1; New-Item -ItemType Directory -Force t | Out-Null; curl.exe -sSfL -o t/e.zip $a.browser_download_url; 7z x -ot/e t/e.zip | Out-Null; Get-ChildItem t/e -Recurse -File | Select-Object Name, Length
+          foreach ($m in 'Qwen3.5-2B', 'Qwen3.5-4B', 'Qwen3.5-9B') { $i = Invoke-RestMethod "https://huggingface.co/api/models/unsloth/$m-GGUF"; $f = Invoke-RestMethod "https://huggingface.co/api/models/unsloth/$m-GGUF/tree/main"; $x = $f | Where-Object path -eq "$m-Q4_K_M.gguf"; "FILE $m rev $($i.sha) size $($x.size) sha256 $($x.lfs.oid)" }
+          curl.exe -sSfL -o t/m.gguf "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf"; (Get-FileHash t/m.gguf).Hash
+      - name: Pack only what is needed
+        run: |
+          $from = (Get-ChildItem t/e -Recurse -Filter llama-server.exe)[0].DirectoryName; New-Item -ItemType Directory -Force t/p | Out-Null
+          Copy-Item "$from/llama-server.exe", "$from/*.dll" t/p; Get-ChildItem $from -Filter 'LICENSE*' | Copy-Item -Destination t/p; Copy-Item native/godot/mind/README.txt t/p
+          Get-ChildItem t/p | Where-Object Name -match '^(ggml-rpc|llama-(bench|cli|quantize|perplexity|mtmd|tts))' | Remove-Item; Get-ChildItem t/p | Select-Object Name, Length
+          & t/p/llama-server.exe --version; & t/p/llama-server.exe --list-devices; & t/p/llama-server.exe --help | Select-String 'sleep|reasoning|no-webui|parallel|cache-ram|--fit|priority|no-mmproj|--offline' | Select-Object -First 30
+      - name: Ask it something
+        run: |
+          $p = Start-Process t/p/llama-server.exe -ArgumentList '-m', 't/m.gguf', '--host', '127.0.0.1', '--port', '9180', '-c', '8192', '-np', '1', '--reasoning-budget', '0', '--api-key', 'abc', '--no-webui' -PassThru -NoNewWindow -RedirectStandardError t/err.txt -RedirectStandardOutput t/out.txt
+          for ($i = 0; $i -lt 120; $i++) { try { Invoke-RestMethod http://127.0.0.1:9180/health | Out-Null; break } catch { Start-Sleep 1 } }; "ready after $i s"
+          $b = @{ messages = @(@{ role = 'system'; content = 'You are Wick, a friendly helper in an idle game. Answer in one short sentence.' }, @{ role = 'user'; content = 'hi who are you, ano ginagawa mo?' }); max_tokens = 80; temperature = 0.2; chat_template_kwargs = @{ enable_thinking = $false } } | ConvertTo-Json -Depth 6
+          $r = Invoke-RestMethod http://127.0.0.1:9180/v1/chat/completions -Method Post -Body $b -ContentType 'application/json' -Headers @{ Authorization = 'Bearer abc' }; $r | ConvertTo-Json -Depth 6 -Compress
+          $p.Refresh(); "memory $([int]($p.WorkingSet64 / 1MB)) MB"; $p.Kill(); Get-Content t/err.txt | Select-Object -Last 12
+      - name: Keep it
+        run: |
+          Compress-Archive t/p/* mind-engine.zip -CompressionLevel Optimal; "ZIP $((Get-FileHash mind-engine.zip).Hash.ToLower()) $((Get-Item mind-engine.zip).Length)"
+          gh release view mind-engine 2>$null | Out-Null; if ($LASTEXITCODE) { gh release create mind-engine --prerelease --target godot --title 'Mind engine' --notes 'llama.cpp for Windows, packed for the bigger minds in the PC game. MIT licence, by the ggml authors.' }
+          gh release upload mind-engine mind-engine.zip --clobber; exit $LASTEXITCODE
