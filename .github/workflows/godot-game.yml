@@ -80,15 +80,15 @@ jobs:
       - name: Keep it
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
+          function Send { for ($n = 1; $n -le 6; $n++) { gh release upload @args --clobber; if (-not $LASTEXITCODE) { return }; "again in $($n * 10) s"; Start-Sleep ($n * 10) }; exit 1 }
           gh release view preview 2>$null | Out-Null
           if ($LASTEXITCODE) { gh release create preview --prerelease --target godot --title 'Preview of the new Windows game' --notes 'The whole game in its own engine, without a web page in it.' }
-          gh release upload preview check/Lanternfall-Preview.exe (Get-Item check/*.png) --clobber
-          if ($LASTEXITCODE) { exit 1 }
+          Send preview check/Lanternfall-Preview.exe @((Get-Item check/*.png).FullName)
           # what the launcher fetches: only files that are not there yet, and the list last
           gh release view pc 2>$null | Out-Null; if ($LASTEXITCODE) { gh release create pc --prerelease --target godot --title 'Files of the PC game' --notes 'The launcher of the PC game takes its updates from here. Nothing to download by hand: get the installer instead.' }
           $have = (gh release view pc --json assets | ConvertFrom-Json).assets.name; $new = Get-ChildItem t/list -File | Where-Object { $_.Name -ne 'files.txt' -and $_.Name -notin $have }; "new files: $($new.Count), $([int](($new | Measure-Object Length -Sum).Sum / 1MB)) MB"
-          for ($i = 0; $i -lt $new.Count; $i += 40) { gh release upload pc ($new | Select-Object -Skip $i -First 40).FullName --clobber; if ($LASTEXITCODE) { exit 1 } }
-          gh release upload pc t/list/files.txt --clobber; if ($LASTEXITCODE) { exit 1 }
+          for ($i = 0; $i -lt $new.Count; $i += 40) { Send pc @(($new | Select-Object -Skip $i -First 40).FullName) }
+          Send pc t/list/files.txt
       - name: The installed launcher asks the real place
         run: |
           Start-Sleep 20; $env:LF_LSHOT = "$PWD/check/real.png" -replace '/', '\'; $p = Start-Process "$env:LOCALAPPDATA/Programs/Lanternfall Preview/Lanternfall.exe" -PassThru; $p.WaitForExit(240000) | Out-Null; Get-Content check/real.png.txt; exit 0
