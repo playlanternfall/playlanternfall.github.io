@@ -1,0 +1,5 @@
+// assets.mjs - takes the style sheets and pictures of the game along for the Windows version
+import fs from 'node:fs'; import path from 'node:path'; const from = process.argv[2] || '/home/claude/lanternfall', to = process.argv[3] || '/home/claude/pc/Game/game';
+fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(path.join(to, 'css'), { recursive: true }); for (const f of fs.readdirSync(path.join(from, 'css'))) if (!/site|wiki/.test(f)) fs.copyFileSync(path.join(from, 'css', f), path.join(to, 'css', f));
+const go = (d) => { for (const f of fs.readdirSync(path.join(from, d), { withFileTypes: true })) { const p = path.posix.join(d, f.name); if (f.isDirectory()) { if (!/site|fonts|app$/.test(f.name)) go(p); } else if (/\.(png|webp|jpg)$/.test(f.name)) { fs.mkdirSync(path.join(to, d), { recursive: true }); fs.copyFileSync(path.join(from, p), path.join(to, `${p}.bin`)); } } }; go('assets');
+fs.mkdirSync(path.join(to, 'assets/app'), { recursive: true }); fs.copyFileSync(path.join(from, 'assets/app/icon-512.png'), path.join(to, 'assets/app/icon-512.png.bin'));
