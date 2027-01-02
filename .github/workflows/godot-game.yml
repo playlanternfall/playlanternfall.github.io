@@ -26,11 +26,13 @@ jobs:
         run: |
           Push-Location native/godot/tools; npm i --no-save --no-audit --no-fund acorn@8 | Out-Null; node translate.mjs "$PWD/../../../js" "$PWD/../Core/Rules"; if ($LASTEXITCODE) { exit 1 }; Pop-Location
       - name: Build
-        env: { LF_READY: '1' }
+        timeout-minutes: 12
+        env: { LF_READY: '1', MSBUILDDISABLENODEREUSE: '1', UseSharedCompilation: 'false', DOTNET_CLI_USE_MSBUILD_SERVER: '0' }
         run: |
           $g = (Get-ChildItem t/g -Recurse -Filter '*win64_console.exe')[0].FullName; New-Item -ItemType Directory -Force native/godot/out | Out-Null
-          & $g --headless --path native/godot/Game --import 2>&1 | Select-Object -Last 3
-          & $g --headless --path native/godot/Game --export-release Windows "$PWD/native/godot/out/LanternfallTest.exe" 2>&1 | Select-Object -Last 25
+          & $g --headless --path native/godot/Game --import *> t/import.txt; Get-Content t/import.txt | Select-Object -Last 3
+          $p = Start-Process $g -ArgumentList '--headless', '--path', 'native/godot/Game', '--export-release', 'Windows', "$PWD/native/godot/out/LanternfallTest.exe" -RedirectStandardOutput t/out.txt -RedirectStandardError t/err.txt -PassThru -NoNewWindow
+          $done = $p.WaitForExit(540000); "export finished: $done"; Get-Content t/out.txt, t/err.txt | Select-String 'rror|warn|Lantern' | Select-Object -Last 25; if (-not $done) { Get-CimInstance Win32_Process | Where-Object Name -match 'dotnet|crossgen|Godot' | Select-Object Name, CommandLine | Format-List; $p.Kill() }
           Get-ChildItem native/godot/out | Select-Object Name, Length; if (-not (Test-Path native/godot/out/LanternfallTest.exe)) { exit 1 }
           "{0:n0} MB" -f ((Get-ChildItem native/godot/out -Recurse | Measure-Object Length -Sum).Sum / 1MB)
       - name: Play it
