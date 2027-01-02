@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Runtime.InteropServices; using System.Text; using System.Text.RegularExpressions;
 namespace Lantern.Page;
 /// How wide letters are. The side that draws them knows.
-public abstract class Letters { public static Letters Now; public abstract double Width(string t, int face, double size); public abstract (double Up, double Down) Height(int face, double size); }
+public abstract class Letters { public static Letters Now; public abstract double Width(string t, int face, double size); public abstract (double Up, double Down) Height(int face, double size); /* one letter as a small picture of its cover, where it stands beside the pen, and how far the pen goes on */ public sealed record Sign(byte[] A, int W, int H, double X, double Y, double Go); public virtual Sign Letter(char c, int face, int px) => null; }
 static unsafe partial class Bx {
     [DllImport("boxes")] public static extern IntPtr bx_new(); [DllImport("boxes")] public static extern ulong bx_leaf(IntPtr t, long ctx); [DllImport("boxes")] public static extern void bx_style(IntPtr t, ulong n, float* p, int len); [DllImport("boxes")] public static extern void bx_kids(IntPtr t, ulong n, ulong* p, int len); [DllImport("boxes")] public static extern void bx_remove(IntPtr t, ulong n); [DllImport("boxes")] public static extern void bx_dirty(IntPtr t, ulong n); [DllImport("boxes")] public static extern void bx_run(IntPtr t, ulong n, int wk, float w, int hk, float h, delegate* unmanaged[Cdecl]<long, float, float, int, float, int, float, float*, void> ask); [DllImport("boxes")] public static extern void bx_where(IntPtr t, ulong n, float* o);
 }

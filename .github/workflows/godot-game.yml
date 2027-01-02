@@ -64,9 +64,10 @@ jobs:
       - name: The launcher, from an empty folder
         run: |
           $c = "$PWD/check"; node native/godot/tools/list.mjs native/godot/out "3.0.${{ github.run_number }}" t/list; New-Item -ItemType Directory -Force t/inst | Out-Null; Copy-Item native/godot/out/Lanternfall.exe t/inst
-          $w = Start-Process python -ArgumentList '-m', 'http.server', '9300', '--bind', '127.0.0.1', '--directory', 't/list' -PassThru -NoNewWindow -RedirectStandardError t/http.txt; Start-Sleep 2
+          $w = Start-Process python -ArgumentList '-m', 'http.server', '9300', '--bind', '127.0.0.1', '--directory', 't/list' -PassThru -NoNewWindow -RedirectStandardError t/http.txt; Start-Sleep 4; "server: $((Invoke-WebRequest http://127.0.0.1:9300/files.txt).RawContentLength) bytes"
           $env:LF_LIST = 'http://127.0.0.1:9300/'; $env:LF_LSHOT = "$c/launcher.png" -replace '/', '\'; $env:LF_LGO = '1'; $env:LF_SAVE = "$PWD/t/ready.txt"; $env:LF_MS = '12000'; $env:LF_SHOT = "$c/launched.png"; $env:LF_DO = "6000 do taskbar.popOut;9000 shot $c/popout.png" -replace '\\', '/'
           $p = Start-Process t/inst/Lanternfall.exe -PassThru; if (-not $p.WaitForExit(120000)) { $p.Kill(); 'the launcher did not close' }; for ($i = 0; $i -lt 60 -and -not (Test-Path check/launched.png); $i++) { Start-Sleep 1 }
+          Get-Content check/launcher.png.txt -ErrorAction SilentlyContinue; Get-ChildItem t/inst -Recurse -File | Measure-Object Length -Sum | Select-Object Count, Sum
           "== launched: $(Test-Path check/launched.png); fetched $((Select-String -Path t/http.txt -Pattern 'GET').Count) files"; Start-Sleep 3
           Clear-Content t/http.txt -ErrorAction SilentlyContinue; Add-Content t/list/extra.txt 'x'; Remove-Item env:LF_LGO; $t = Get-Date; $p = Start-Process t/inst/Lanternfall.exe -PassThru; $p.WaitForExit(60000) | Out-Null; "== second start $([int]((Get-Date) - $t).TotalMilliseconds) ms (3000 of it waiting for the picture)"; $w.Kill()
           if (-not (Test-Path check/launched.png)) { exit 1 }; Remove-Item t/list/extra.txt; exit 0
@@ -76,6 +77,10 @@ jobs:
           Push-Location native/godot; & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DDIR=$PWD\out" "/DOUT=$PWD\..\..\check\Lanternfall-Preview.exe" test-setup.nsi; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           Start-Process check/Lanternfall-Preview.exe -ArgumentList '/S' -Wait; "installed: $(Test-Path "$env:LOCALAPPDATA/Programs/Lanternfall Preview/LanternfallNew.exe")"
           Get-Item check/Lanternfall-Preview.exe | Select-Object Name, Length
+      - name: Pictures, whatever happened
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload preview (Get-Item check/*.png) --clobber; exit 0
       - name: Keep it
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

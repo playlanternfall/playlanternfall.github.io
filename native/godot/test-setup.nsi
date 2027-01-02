@@ -19,6 +19,8 @@ SetCompressor /SOLID lzma
 Section
   nsExec::Exec 'taskkill /F /IM LanternfallGame.exe'
   Sleep 800
+  Delete "$INSTDIR\LanternfallNew.exe"
+  RMDir /r "$INSTDIR\data_Lanternfall_windows_x86_64"
   SetOutPath "$INSTDIR"
   File /r "${DIR}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
