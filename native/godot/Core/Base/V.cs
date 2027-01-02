@@ -83,6 +83,8 @@ public class Ordered : Obj {
     protected void Wipe() { At.Clear(); if (busy == 0) { Ks.Clear(); Vs.Clear(); Live.Clear(); } else for (int i = 0; i < Live.Count; i++) Live[i] = false; }
     public override V Get(string k) => k == "size" ? At.Count : base.Get(k);
     protected IEnumerator<V> Run(int how) { busy++; try { for (int i = 0; i < Ks.Count; i++) if (Live[i]) yield return how == 0 ? Ks[i] : how == 1 ? Vs[i] : new Arr(new[] { Ks[i], Vs[i] }); } finally { busy--; } }
+    /// The one that has been here the longest.
+    public V Oldest() { for (int i = 0; i < Ks.Count; i++) if (Live[i]) return Ks[i]; return default; }
     protected Arr List(int how) { var r = new Arr(At.Count); for (int i = 0; i < Ks.Count; i++) if (Live[i]) r.Push(how == 0 ? Ks[i] : how == 1 ? Vs[i] : new Arr(new[] { Ks[i], Vs[i] })); return r; }
 }
 public sealed class MapObj : Ordered {
