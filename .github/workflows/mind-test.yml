@@ -27,3 +27,4 @@ jobs:
           foreach ($t in 2, 4) { $q = Start-Process $sv -ArgumentList '-m', "`"$gg`"", '--port', '9333', '-c', '8192', '-np', '1', '-t', $t, '-tb', $t, '-ngl', '0', '--device', 'none', '--no-webui', '--offline' -PassThru -RedirectStandardError "check/e$t.txt" -RedirectStandardOutput "check/o$t.txt"; for ($i = 0; $i -lt 90; $i++) { try { Invoke-RestMethod http://127.0.0.1:9333/health | Out-Null; break } catch { Start-Sleep 1 } }
             $b = @{ prompt = ('The hero walks to floor 20 and sells old gear for gold. ' * 70); n_predict = 40 } | ConvertTo-Json; $r = Invoke-RestMethod http://127.0.0.1:9333/completion -Method Post -Body $b -ContentType 'application/json' -TimeoutSec 400; "threads $t"; $r.timings | ConvertTo-Json -Compress; $q.Kill(); Start-Sleep 2 }
           exit 0
+# 1798913294
