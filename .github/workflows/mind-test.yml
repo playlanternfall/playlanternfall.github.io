@@ -10,6 +10,7 @@ jobs:
       - name: Ask the real thing
         shell: pwsh
         run: |
+          Push-Location native/godot/tools; npm i --no-save --silent ws acorn acorn-walk 2>&1 | Out-Null; Pop-Location
           New-Item -ItemType Directory -Force check, t/data3 | Out-Null; $c = "$PWD/check"
           Invoke-WebRequest https://github.com/playlanternfall/playlanternfall.github.io/releases/download/preview/Lanternfall-Preview.exe -OutFile check/p.exe; Start-Process check/p.exe -ArgumentList '/S' -Wait
           $exe = "$env:LOCALAPPDATA/Programs/Lanternfall Preview/app/LanternfallGame.exe"; $env:DOTNET_GCgen0size = "1800000"; $env:GAME = '../../../js/core/storage.js'; $env:SAVE = 'native/godot/test-save.txt'; $env:LF_FAKE = 'http://127.0.0.1:9125/'; $env:LF_FAKEWS = 'ws://127.0.0.1:9124/'
