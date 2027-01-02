@@ -1,0 +1,28 @@
+name: Mind test
+on:
+  push: { branches: [godot], paths: ['.github/workflows/mind-test.yml', 'native/godot/mind-test.txt'] }
+permissions: { contents: read }
+jobs:
+  ask:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask the real thing
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force check, t/data3 | Out-Null; $c = "$PWD/check"
+          Invoke-WebRequest https://github.com/playlanternfall/playlanternfall.github.io/releases/download/preview/Lanternfall-Preview.exe -OutFile check/p.exe; Start-Process check/p.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA/Programs/Lanternfall Preview/app/LanternfallGame.exe"; $env:DOTNET_GCgen0size = "1800000"; $env:GAME = '../../../js/core/storage.js'; $env:SAVE = 'native/godot/test-save.txt'; $env:LF_FAKE = 'http://127.0.0.1:9125/'; $env:LF_FAKEWS = 'ws://127.0.0.1:9124/'
+          $env:LOG = "$c/server2.txt"; $s = Start-Process node -ArgumentList 'native/godot/tools/pretend.mjs' -PassThru -NoNewWindow; Start-Sleep 3
+          $env:READY = 't/ready.txt'; node native/godot/tools/ready.mjs t/ready.txt; node native/godot/tools/seed.mjs seed 30 Mitcha; $env:LF_DATA = "$PWD/t/data3"; $env:LF_MLOG = "$c/mindlog.txt"
+          $env:LF_MS = '600000'; $env:LF_SHOT = "$c/mind.png"; $env:LF_DO = "4000 text Continue with Google;14000 open autopilot;15500 text Mind;17000 text Download and use;18500 text Download;100000 text Talk;101500 focus .page input[placeholder^=Tell];102000 type pre kumusta, what should I do next? explain in one line~;160000 say .plog;200000 say .plog;260000 say .plog;350000 say .plog;595000 say .plog" -replace '\\', '/'
+          Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'
+          $p = Start-Process $exe -PassThru; Start-Sleep 112; $p.Refresh(); "small: $([U.W]::ShowWindow($p.MainWindowHandle, 6))"
+          for ($i = 0; $i -lt 8; $i++) { $m = Get-Process llama-server -ErrorAction SilentlyContinue; "{0:HH:mm:ss} game {1:n0} s, mind {2:n0} s of processor, {3:n0} MB" -f (Get-Date), (Get-Process -Id $p.Id).CPU, $m.CPU, ($m.WorkingSet64 / 1MB); Start-Sleep 30 }
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); 'the game did not close' }; Start-Sleep 2
+          Get-Content "$env:APPDATA/Lanternfall/godot/logs/godot.log" | Select-String '^==|^!|Exc' | ForEach-Object { $_.Line }
+          '--- the mind itself'; Get-Content check/mindlog.txt -ErrorAction SilentlyContinue | Select-Object -Last 90; $s.Kill()
+          '--- alone, by threads'; $sv = (Get-ChildItem t/data3/minds -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName; $gg = (Get-ChildItem t/data3/minds -Recurse -Filter *.gguf | Select-Object -First 1).FullName
+          foreach ($t in 2, 4) { $q = Start-Process $sv -ArgumentList '-m', "`"$gg`"", '--port', '9333', '-c', '8192', '-np', '1', '-t', $t, '-tb', $t, '-ngl', '0', '--device', 'none', '--no-webui', '--offline' -PassThru -RedirectStandardError "check/e$t.txt" -RedirectStandardOutput "check/o$t.txt"; for ($i = 0; $i -lt 90; $i++) { try { Invoke-RestMethod http://127.0.0.1:9333/health | Out-Null; break } catch { Start-Sleep 1 } }
+            $b = @{ prompt = ('The hero walks to floor 20 and sells old gear for gold. ' * 70); n_predict = 40 } | ConvertTo-Json; $r = Invoke-RestMethod http://127.0.0.1:9333/completion -Method Post -Body $b -ContentType 'application/json' -TimeoutSec 400; "threads $t"; $r.timings | ConvertTo-Json -Compress; $q.Kill(); Start-Sleep 2 }
+          exit 0
