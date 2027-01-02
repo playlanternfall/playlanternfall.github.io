@@ -1686,6 +1686,14 @@ fn distribute_remaining_free_space(flex_lines: &mut [FlexLine], constants: &Algo
                     }
                 }
             }
+            // Lanternfall: the gaps between the items stay, whoever takes the free space
+            let gap = constants.gap.main(constants.dir);
+            let place = |(i, child): (usize, &mut FlexItem)| child.offset_main = if i == 0 { 0.0 } else { gap };
+            if constants.dir.is_reverse() {
+                line.items.iter_mut().rev().enumerate().for_each(place);
+            } else {
+                line.items.iter_mut().enumerate().for_each(place);
+            }
         } else {
             let num_items = line.items.len();
             let layout_reverse = constants.dir.is_reverse();
