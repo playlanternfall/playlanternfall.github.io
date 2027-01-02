@@ -92,12 +92,3 @@ jobs:
       - name: The installed launcher asks the real place
         run: |
           Start-Sleep 20; $env:LF_LSHOT = "$PWD/check/real.png" -replace '/', '\'; $p = Start-Process "$env:LOCALAPPDATA/Programs/Lanternfall Preview/Lanternfall.exe" -PassThru; $p.WaitForExit(240000) | Out-Null; Get-Content check/real.png.txt; exit 0
-      - name: The Big mind, for real
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          $c = "$PWD/check"; $exe = "$PWD/native/godot/out/app/LanternfallGame.exe"; $env:DOTNET_GCgen0size = "1800000"; $env:GAME = '../../../js/core/storage.js'; $env:SAVE = 'native/godot/test-save.txt'; $env:LF_FAKE = 'http://127.0.0.1:9125/'; $env:LF_FAKEWS = 'ws://127.0.0.1:9124/'
-          $env:LOG = "$c/server2.txt"; $s = Start-Process node -ArgumentList 'native/godot/tools/pretend.mjs' -PassThru -NoNewWindow; Start-Sleep 3
-          $env:READY = 't/ready.txt'; node native/godot/tools/ready.mjs t/ready.txt; node native/godot/tools/seed.mjs seed 30 Mitcha; $env:LF_DATA = "$PWD/t/data3"; New-Item -ItemType Directory -Force t/data3 | Out-Null
-          $env:LF_MLOG = "$PWD/check/mindlog.txt"; $env:LF_MS = '400000'; $env:LF_SHOT = "$c/mind.png"; $env:LF_DO = "4000 text Continue with Google;14000 open autopilot;15500 text Mind;17000 text Download and use;18500 text Download;75000 shot $c/mind1.png;100000 text Talk;101500 focus .page input[placeholder^=Tell];102000 type pre kumusta, what should I do next? explain in one line~;104000 zero;120000 parts;160000 say .plog;220000 say .plog;280000 say .plog;385000 say .plog" -replace '\\', '/'
-          $p = Start-Process $exe -ArgumentList '--headless' -PassThru; Start-Sleep 90; Get-Process llama-server -ErrorAction SilentlyContinue | Select-Object Name, WorkingSet64, PriorityClass; Get-ChildItem t/data3/minds -ErrorAction SilentlyContinue | Select-Object Name, Length; if (-not $p.WaitForExit(360000)) { $p.Kill(); 'the game did not close' }; Start-Sleep 2; "left running: $((Get-Process llama-server -ErrorAction SilentlyContinue).Count)"; Get-Content check/mind.png.txt -ErrorAction SilentlyContinue; Get-Content "$env:APPDATA/Lanternfall/godot/logs/godot.log" | Select-String '^==|^!|Exc' | ForEach-Object { $_.Line }
-          '--- the mind itself'; Get-Content check/mindlog.txt -ErrorAction SilentlyContinue | Select-String 'timing|eval|slot|n_tokens|threads|error|device' | Select-Object -Last 60 | ForEach-Object { $_.Line }; $s.Kill(); exit 0
