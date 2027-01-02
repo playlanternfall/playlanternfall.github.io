@@ -1,0 +1,6 @@
+.godot/
+bin/
+obj/
+out/
+node_modules/
+Core/Rules/

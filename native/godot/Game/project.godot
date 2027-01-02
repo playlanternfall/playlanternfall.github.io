@@ -1,0 +1,27 @@
+config_version=5
+
+[application]
+config/name="Lanternfall"
+config/version="3.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.5", "C#", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Lanternfall/godot"
+boot_splash/bg_color=Color(0.047, 0.035, 0.118, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+run/low_processor_mode=false
+
+[display]
+window/size/viewport_width=1100
+window/size/viewport_height=780
+window/size/mode=0
+window/vsync/vsync_mode=1
+
+[dotnet]
+project/assembly_name="Lanternfall"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
