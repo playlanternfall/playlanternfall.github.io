@@ -17,7 +17,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LanternfallPreview"
 Section
-  nsExec::Exec 'taskkill /F /IM LanternfallNew.exe'
+  nsExec::Exec 'taskkill /F /IM LanternfallGame.exe'
   Sleep 800
   SetOutPath "$INSTDIR"
   File /r "${DIR}\*"
@@ -25,11 +25,11 @@ Section
   CreateShortcut "$DESKTOP\Lanternfall Preview.lnk" "$INSTDIR\Lanternfall.exe"
   CreateShortcut "$SMPROGRAMS\Lanternfall Preview.lnk" "$INSTDIR\Lanternfall.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Lanternfall Preview"
-  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\LanternfallNew.exe"
+  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Lanternfall.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"
-  nsExec::Exec 'taskkill /F /IM LanternfallNew.exe'
+  nsExec::Exec 'taskkill /F /IM LanternfallGame.exe'
   Sleep 800
   Delete "$DESKTOP\Lanternfall Preview.lnk"
   Delete "$SMPROGRAMS\Lanternfall Preview.lnk"
