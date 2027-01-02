@@ -1,5 +1,7 @@
 <Project Sdk="Godot.NET.Sdk/4.5.0">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading><RootNamespace>Lantern.Game</RootNamespace><LangVersion>12</LangVersion><InvariantGlobalization>true</InvariantGlobalization><TieredPGO>true</TieredPGO><ConcurrentGarbageCollection>true</ConcurrentGarbageCollection><SatelliteResourceLanguages>en</SatelliteResourceLanguages></PropertyGroup>
   <PropertyGroup Condition="'$(LF_READY)'=='1'"><PublishReadyToRun>true</PublishReadyToRun></PropertyGroup>
+  <!-- small steps, so that tidying up never takes long and little memory is held -->
+  <ItemGroup><RuntimeHostConfigurationOption Include="System.GC.Gen0Size" Value="25165824" /><RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj" /></ItemGroup>
 </Project>

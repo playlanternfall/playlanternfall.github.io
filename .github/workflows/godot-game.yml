@@ -38,15 +38,16 @@ jobs:
           $done = $p.WaitForExit(540000); "export finished: $done"; Get-Content t/out.txt, t/err.txt | Select-String 'rror|warn|Lantern' | Select-Object -Last 25; if (-not $done) { Get-CimInstance Win32_Process | Where-Object Name -match 'dotnet|crossgen|Godot' | Select-Object Name, CommandLine | Format-List; $p.Kill() }
           Get-ChildItem native/godot/out | Select-Object Name, Length; if (-not (Test-Path native/godot/out/LanternfallNew.exe)) { exit 1 }
           Copy-Item native/godot/boxes/target/release/boxes.dll (Get-ChildItem native/godot/out -Directory)[0].FullName
+          $env:P = ''; & 'C:/Program Files/Git/bin/bash.exe' native/godot/start/build.sh "$PWD/native/godot/out/Lanternfall.exe".Replace('\', '/'); Test-Path native/godot/out/Lanternfall.exe
           "{0:n0} MB" -f ((Get-ChildItem native/godot/out -Recurse | Measure-Object Length -Sum).Sum / 1MB)
       - name: Play it
         run: |
-          New-Item -ItemType Directory -Force check | Out-Null; $exe = "$PWD/native/godot/out/LanternfallNew.exe"; $c = "$PWD/check"
+          New-Item -ItemType Directory -Force check | Out-Null; $exe = "$PWD/native/godot/out/Lanternfall.exe"; $c = "$PWD/check"
           # the whole game with a big save: how smooth, how heavy, and what the pages look like
-          $env:LF_SAVE = "$PWD/native/godot/test-save.txt"; $env:LF_MS = '95000'; $env:LF_SHOT = "$c/battle.png"; $env:LF_DO = "20000 text Claim;22000 shot $c/start.png;55000 open gear;58000 shot $c/gear.png;59000 open shop;62000 shot $c/shop.png;63000 open summon;66000 shot $c/summon.png;67000 open town;72000 shot $c/town.png;73000 open arena" -replace '\\', '/'
-          $p = Start-Process $exe -PassThru; Start-Sleep 30; $p.Refresh(); $t = $p.TotalProcessorTime; Start-Sleep 15; $p.Refresh(); "processor {0:n0}% of a core, memory {1:n0} MB ({2:n0} MB its own)" -f (($p.TotalProcessorTime - $t).TotalMilliseconds / 150), ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB)
-          if (-not $p.WaitForExit(110000)) { $p.Kill(); 'the game did not close' }; Get-Content check/battle.png.txt -ErrorAction SilentlyContinue
-          Get-Content "$env:APPDATA/Lanternfall/godot/logs/godot.log" -ErrorAction SilentlyContinue | Select-Object -Last 12
+          $env:LF_SAVE = "$PWD/native/godot/test-save.txt"; $env:LF_MS = '95000'; $env:LF_SHOT = "$c/battle.png"; $env:LF_DO = "20000 text Carry on;22000 shot $c/start.png;54000 mem;55000 open loadout;58000 shot $c/gear.png;59000 open shops;62000 shot $c/shop.png;63000 open summon;66000 shot $c/summon.png;67000 open town;72000 shot $c/town.png;73000 open arena;80000 mem" -replace '\\', '/'
+          Start-Process $exe; Start-Sleep 30; $p = Get-Process LanternfallNew; $t = $p.TotalProcessorTime; Start-Sleep 15; $p.Refresh(); "processor {0:n0}% of a core, memory {1:n0} MB ({2:n0} MB its own)" -f (($p.TotalProcessorTime - $t).TotalMilliseconds / 150), ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB)
+          if (-not $p.WaitForExit(110000)) { $p.Kill(); 'the game did not close' }; Start-Sleep 2; Get-Content check/battle.png.txt -ErrorAction SilentlyContinue
+          Get-Content "$env:APPDATA/Lanternfall/godot/logs/godot.log" -ErrorAction SilentlyContinue | Select-Object -First 45
           if (-not (Test-Path check/battle.png)) { exit 1 }
           # signing in, saving and chatting with a pretend server
           Remove-Item env:LF_SAVE; $env:LOG = "$c/server.txt"; $s = Start-Process node -ArgumentList 'native/godot/tools/pretend.mjs' -PassThru -NoNewWindow; Start-Sleep 3

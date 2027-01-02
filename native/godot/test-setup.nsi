@@ -6,9 +6,9 @@ OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Lanternfall Preview"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-!define MUI_ICON "..\own\icon.ico"
-!define MUI_UNICON "..\own\icon.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\LanternfallNew.exe"
+!define MUI_ICON "start\icon.ico"
+!define MUI_UNICON "start\icon.ico"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Lanternfall.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start the preview"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -22,8 +22,8 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${DIR}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\Lanternfall Preview.lnk" "$INSTDIR\LanternfallNew.exe"
-  CreateShortcut "$SMPROGRAMS\Lanternfall Preview.lnk" "$INSTDIR\LanternfallNew.exe"
+  CreateShortcut "$DESKTOP\Lanternfall Preview.lnk" "$INSTDIR\Lanternfall.exe"
+  CreateShortcut "$SMPROGRAMS\Lanternfall Preview.lnk" "$INSTDIR\Lanternfall.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Lanternfall Preview"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\LanternfallNew.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
